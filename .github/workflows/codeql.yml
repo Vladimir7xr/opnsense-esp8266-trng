@@ -9,7 +9,7 @@ on:
     - cron: '0 12 * * 1'
 
 env:
-  ESP8266_INDEX: https://esp8266.github.io/stable/package_esp8266com_index.json
+  ESP8266_INDEX: https://arduino.esp8266.com/stable/package_esp8266com_index.json
 
 jobs:
   codeql:
@@ -107,10 +107,6 @@ jobs:
         coverage: none
     - name: Run PHP syntax check
       run: |
-        if [ ! -d opnsense ]; then
-          echo "Directory 'opnsense' not found, skipping PHP lint."
-          exit 0
-        fi
         find opnsense -type f \( -name '*.php' -o -name '*.inc' \) -print0 | xargs -0 -r -n1 php -l
 
   cppcheck:
