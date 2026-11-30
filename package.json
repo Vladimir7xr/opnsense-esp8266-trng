@@ -1,0 +1,14 @@
+{
+  "name": "opnsense-esp8266-trng-widget",
+  "version": "1.0.0",
+  "description": "OPNsense Dashboard Widget for ESP8266 TRNG",
+  "private": true,
+  "scripts": {
+    "lint": "eslint . --ext .js,.jsx,.ts,.tsx"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "@eslint/js": "^9.0.0",
+    "globals": "^15.0.0"
+  }
+}
