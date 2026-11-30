@@ -162,7 +162,7 @@ jobs:
       uses: arduino/compile-sketches@v1
       with:
         fqbn: esp8266:esp8266:generic
-        platforms:
+        platforms: |
           - name: esp8266:esp8266
             source-url: ${{ env.ESP8266_INDEX }}
         sketch-paths: |
