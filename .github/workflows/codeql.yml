@@ -61,5 +61,5 @@ jobs:
             source-url: https://esp8266.github.io/stable/package_esp8266com_index.json
         sketch-paths: |
           - firmware/esp8266_trng
-          - tools/raw_entropy_dump.ino
+          - tools/raw_entropy_dump
         warnings: all
