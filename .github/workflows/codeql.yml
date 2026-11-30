@@ -90,6 +90,32 @@ jobs:
       with:
         severity: warning
 
+  cppcheck:
+    name: Cppcheck (C/C++ static analysis)
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v5
+
+    - name: Install cppcheck
+      run: sudo apt-get update && sudo apt-get install -y cppcheck
+
+    - name: Run cppcheck on firmware and tools
+      run: |
+        cppcheck \
+          --enable=warning,performance,portability \
+          --inconclusive \
+          --std=c++11 \
+          --force \
+          --inline-suppr \
+          --suppress=missingIncludeSystem \
+          --suppress=unusedFunction \
+          --error-exitcode=1 \
+          -I firmware/esp8266_trng \
+          -I tools/raw_entropy_dump \
+          firmware/esp8266_trng \
+          tools/raw_entropy_dump
+
   esp8266-compile:
     name: ESP8266 Firmware Compile Check
     runs-on: ubuntu-latest
