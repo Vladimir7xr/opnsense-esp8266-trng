@@ -1,3 +1,4 @@
+![Security & Quality Audit](https://github.com/Vladimir7xr/opnsense-esp8266-trng/actions/workflows/codeql.yml/badge.svg)
 # ESP8266 Hardware Entropy Source (TRNG-Style) for OPNsense
 
 > ⚠️ **Honest disclaimer:** This is a physically-derived entropy source with a carefully designed HMAC-SHA256 extractor — **not** a certified True Random Number Generator. Adding entropy to FreeBSD's **Fortuna** CSPRNG does **not** make it cryptographically stronger: on any modern OPNsense install, Fortuna is already securely seeded from OS-level sources. Use this project because it is instructive, fun, and produces verifiably high-quality bits — not because your firewall's security depends on it.
