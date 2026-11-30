@@ -81,7 +81,7 @@ Verify raw physical entropy before cryptographic whitening, as hardware quality 
    python3 tools/check_raw_entropy.py /dev/trng_esp 32500
    ```
    *(Use `/dev/cuaU0` if `install.sh` has not been run yet).*
-3. Ensure NIST MCV Min-Entropy exceeds 0.2500 bits/byte for the 32:1 extractor (typically 3.5–5.0 bits/byte across modules; the reference board measured 4.5420).
+3. Ensure NIST MCV Min-Entropy exceeds 0.2500 bits/byte for the 32:1 extractor (typically 4.5–7.2 bits/byte across modules depending on whether WDEV_NOW() is active; the reference board measured 7.1629 with WDEV active and 4.5420 without).
 4. Proceed to flash the production firmware (firmware/esp8266_trng/esp8266_trng.ino) and disconnect the TXD line.
 
 ---
@@ -147,7 +147,7 @@ This project is honest about what it is and is not. Read this before deploying.
 
 * **It does not strengthen Fortuna.** FreeBSD's Fortuna CSPRNG is already securely seeded from OS-level sources on any modern OPNsense install (interrupt timing, `RDRAND`/`RDSEED` if the CPU has it, etc.). Adding a supplementary entropy source does **not** make an already-seeded CSPRNG cryptographically stronger — that is not how CSPRNGs work. The practical benefit is marginal, and only in degraded environments where OS-level entropy is unusually poor.
 * **It is not a certified TRNG.** The output is *physically-derived and cryptographically conditioned*, but the physical source (ESP8266 Vcc noise sampled by an on-die ADC) has not been characterized to NIST SP 800-90B standards. The extractor provides the security, not the "trueness" of the source.
-* **It does not protect against physical adversaries.** Anyone with physical access to the ESP8266 can influence its power supply, temperature, or EM environment, and thereby bias the raw stream. The HMAC extractor (with ~18x min-entropy margin) absorbs this, but only up to the assumed min-entropy per block.
+* **It does not protect against physical adversaries.** Anyone with physical access to the ESP8266 can influence its power supply, temperature, or EM environment, and thereby bias the raw stream. The HMAC extractor (with ~28.7x min-entropy margin on the reference board, or ~18x without WDEV) absorbs this, but only up to the assumed min-entropy per block.
 
 **What the security actually rests on**
 
