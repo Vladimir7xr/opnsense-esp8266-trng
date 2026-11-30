@@ -1,7 +1,7 @@
 # Security Policy
 
 This is a personal hobby project, built for my own use. It is not a
-formally audited cryptographic product — please keep that in mind before
+formally audited cryptographic product - please keep that in mind before
 relying on it for anything critical.
 
 ## Reporting a vulnerability
@@ -11,7 +11,7 @@ open a public issue**. Instead, use the [Security tab](../../security/advisories
 of this repository and click **"Report a vulnerability"**. That keeps
 the discussion private until it's fixed.
 
-I can't promise fast response times — this is a spare-time project — but
+I can't promise fast response times - this is a spare-time project - but
 I'll try to get back to you when I can.
 
 ## Scope
