@@ -44,6 +44,7 @@ jobs:
       uses: ludeeus/action-shellcheck@master
       with:
         severity: warning
+
   esp8266-compile:
     name: ESP8266 Firmware Compile Check
     runs-on: ubuntu-latest
@@ -55,9 +56,9 @@ jobs:
       uses: arduino/compile-sketches@v1
       with:
         fqbn: esp8266:esp8266:generic
-platforms: |
-  - name: esp8266:esp8266
-    source-url: https://esp8266.github.io/stable/package_esp8266com_index.json
+        platforms: |
+          - name: esp8266:esp8266
+            source-url: https://esp8266.github.io/stable/package_esp8266com_index.json
         sketch-paths: |
           - firmware/esp8266_trng
           - tools/raw_entropy_dump.ino
