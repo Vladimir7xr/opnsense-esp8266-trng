@@ -8,6 +8,9 @@ on:
   schedule:
     - cron: '0 12 * * 1'
 
+env:
+  ESP8266_INDEX: https://esp8266.github.io/stable/package_esp8266com_index.json
+
 jobs:
   codeql:
     name: CodeQL (${{ matrix.language }})
@@ -30,7 +33,7 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v7
+      uses: actions/checkout@v4
 
     - name: Initialize CodeQL
       uses: github/codeql-action/init@v4
@@ -48,8 +51,8 @@ jobs:
     - if: matrix.language == 'c-cpp'
       name: Install ESP8266 core
       run: |
-        arduino-cli core update-index --additional-urls https://esp8266.github.io/stable/package_esp8266com_index.json
-        arduino-cli core install esp8266:esp8266 --additional-urls https://esp8266.github.io/stable/package_esp8266com_index.json
+        arduino-cli core update-index --additional-urls ${{ env.ESP8266_INDEX }}
+        arduino-cli core install esp8266:esp8266 --additional-urls ${{ env.ESP8266_INDEX }}
 
     - if: matrix.language == 'c-cpp'
       name: Generate compile_commands.json for both sketches
@@ -84,18 +87,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v7
+      uses: actions/checkout@v4
     - name: Run ShellCheck
       uses: ludeeus/action-shellcheck@master
       with:
         severity: warning
+
+  php-lint:
+    name: PHP Syntax Check (OPNsense integration)
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.3'
+        tools: none
+        coverage: none
+    - name: Run PHP syntax check
+      run: |
+        if [ ! -d opnsense ]; then
+          echo "Directory 'opnsense' not found, skipping PHP lint."
+          exit 0
+        fi
+        find opnsense -type f \( -name '*.php' -o -name '*.inc' \) -print0 | xargs -0 -r -n1 php -l
 
   cppcheck:
     name: Cppcheck (C/C++ static analysis)
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v7
+      uses: actions/checkout@v4
 
     - name: Install cppcheck
       run: sudo apt-get update && sudo apt-get install -y cppcheck
@@ -125,7 +148,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v7
+      uses: actions/checkout@v4
 
     - name: Compile ESP8266 Sketches
       uses: arduino/compile-sketches@v1
@@ -133,7 +156,7 @@ jobs:
         fqbn: esp8266:esp8266:generic
         platforms: |
           - name: esp8266:esp8266
-            source-url: https://esp8266.github.io/stable/package_esp8266com_index.json
+            source-url: ${{ env.ESP8266_INDEX }}
         sketch-paths: |
           - firmware/esp8266_trng
           - tools/raw_entropy_dump
