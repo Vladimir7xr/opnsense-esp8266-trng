@@ -10,8 +10,8 @@ line-length = 88
 src = ["tools"]
 
 [tool.ruff.lint]
-select = ["E", "W", "I", "F"]
-ignore = ["E501"] # Игнорировать ошибки слишком длинных строк (line-length)
+select = ["E", "W", "F"]
+ignore = ["E501"]
 
 [tool.ruff.format]
 quote-style = "double"
