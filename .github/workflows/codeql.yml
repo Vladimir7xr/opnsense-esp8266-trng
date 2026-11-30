@@ -26,7 +26,7 @@ jobs:
         include:
           - language: python
             build-mode: none
-          - language: javascript-typescript
+          - language: javascript
             build-mode: none
           - language: c-cpp
             build-mode: manual
