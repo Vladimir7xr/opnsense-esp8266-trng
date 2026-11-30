@@ -5,10 +5,10 @@ Captures raw bytes from ESP8266 running raw_entropy_dump.ino and checks
 if the hardware noise floor is sufficient for 32:1 HMAC-SHA256 conditioning.
 """
 
-import os
-import sys
 import math
+import os
 import subprocess
+import sys
 from collections import Counter
 
 PORT = sys.argv[1] if len(sys.argv) > 1 else "/dev/trng_esp"
