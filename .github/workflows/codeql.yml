@@ -55,9 +55,9 @@ jobs:
       uses: arduino/compile-sketches@v1
       with:
         fqbn: esp8266:esp8266:generic
-        platforms: |
-          - name: esp8266:esp8266
-            source-url: https://github.com/esp8266/arduino
+platforms: |
+  - name: esp8266:esp8266
+    source-url: https://esp8266.github.io/stable/package_esp8266com_index.json
         sketch-paths: |
           - firmware/esp8266_trng
           - tools/raw_entropy_dump.ino
