@@ -44,3 +44,21 @@ jobs:
       uses: ludeeus/action-shellcheck@master
       with:
         severity: warning
+  esp8266-compile:
+    name: ESP8266 Firmware Compile Check
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Compile ESP8266 Sketches
+      uses: arduino/compile-sketches@v1
+      with:
+        fqbn: esp8266:esp8266:generic
+        platforms: |
+          - name: esp8266:esp8266
+            source-url: https://esp8266.com
+        sketch-paths: |
+          - firmware/esp8266_trng
+          - tools
+        warnings: all
