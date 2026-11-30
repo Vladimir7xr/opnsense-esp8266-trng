@@ -10,7 +10,7 @@ on:
 
 jobs:
   codeql:
-    name: CodeQL (Python & JS)
+    name: CodeQL (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -20,7 +20,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [ 'python', 'javascript-typescript' ]
+        include:
+          - language: python
+            build-mode: none
+          - language: javascript-typescript
+            build-mode: none
+          - language: c-cpp
+            build-mode: manual
 
     steps:
     - name: Checkout repository
@@ -30,6 +36,45 @@ jobs:
       uses: github/codeql-action/init@v4
       with:
         languages: ${{ matrix.language }}
+        build-mode: ${{ matrix.build-mode }}
+
+    - if: matrix.language == 'c-cpp'
+      name: Install arduino-cli
+      run: |
+        mkdir -p ~/.local/bin
+        echo "$HOME/.local/bin" >> $GITHUB_PATH
+        curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=~/.local/bin sh
+
+    - if: matrix.language == 'c-cpp'
+      name: Install ESP8266 core
+      run: |
+        arduino-cli core update-index --additional-urls https://esp8266.github.io/stable/package_esp8266com_index.json
+        arduino-cli core install esp8266:esp8266 --additional-urls https://esp8266.github.io/stable/package_esp8266com_index.json
+
+    - if: matrix.language == 'c-cpp'
+      name: Generate compile_commands.json for both sketches
+      run: |
+        arduino-cli compile \
+          --fqbn esp8266:esp8266:generic \
+          --only-compilation-database \
+          --build-path ./build/esp8266_trng \
+          firmware/esp8266_trng
+        arduino-cli compile \
+          --fqbn esp8266:esp8266:generic \
+          --only-compilation-database \
+          --build-path ./build/raw_entropy_dump \
+          tools/raw_entropy_dump
+
+    - if: matrix.language == 'c-cpp'
+      name: Build C and C++ code from compile_commands.json
+      run: |
+        find build -name compile_commands.json -print0 | while IFS= read -r -d '' file; do
+          echo "--- Executing commands from $file ---"
+          jq -r '.[].command' "$file" | while IFS= read -r cmd; do
+            echo ">> $cmd"
+            eval "$cmd"
+          done
+        done
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4
