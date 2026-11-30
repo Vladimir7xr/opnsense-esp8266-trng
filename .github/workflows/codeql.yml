@@ -102,7 +102,12 @@ jobs:
 
     - name: Run cppcheck on firmware and tools
       run: |
+        find firmware/esp8266_trng tools/raw_entropy_dump -name '*.ino' > ino-files.txt
+        echo "--- Files to analyze ---"
+        cat ino-files.txt
+        echo "------------------------"
         cppcheck \
+          --language=c++ \
           --enable=warning,performance,portability \
           --inconclusive \
           --std=c++11 \
@@ -113,8 +118,7 @@ jobs:
           --error-exitcode=1 \
           -I firmware/esp8266_trng \
           -I tools/raw_entropy_dump \
-          firmware/esp8266_trng \
-          tools/raw_entropy_dump
+          --file-list=ino-files.txt
 
   esp8266-compile:
     name: ESP8266 Firmware Compile Check
