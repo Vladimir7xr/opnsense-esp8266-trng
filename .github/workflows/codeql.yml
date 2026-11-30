@@ -57,8 +57,8 @@ jobs:
         fqbn: esp8266:esp8266:generic
         platforms: |
           - name: esp8266:esp8266
-            source-url: https://esp8266.com
+            source-url: https://github.com/esp8266/arduino
         sketch-paths: |
           - firmware/esp8266_trng
-          - tools
+          - tools/raw_entropy_dump.ino
         warnings: all
