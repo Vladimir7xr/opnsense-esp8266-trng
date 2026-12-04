@@ -9,35 +9,27 @@ class ServiceController extends ApiControllerBase
     public function statsAction()
     {
         $statFile = '/tmp/esp_trng_stats.json';
-        $pidFile = '/var/run/esp-trng-feeder.pid';
         $running = false;
 
-        if (file_exists($pidFile)) {
-            $pid = (int)trim((string)@file_get_contents($pidFile));
-            if ($pid > 0) {
-                $ret = 1;
-                @exec('/bin/kill -0 ' . $pid . ' 2>/dev/null', $out, $ret);
-                if ($ret === 0) {
-                    $running = true;
-                }
-            }
-        }
-
         $stats = [
-            'status' => $running ? 'running' : 'stopped',
+            'status' => 'stopped',
             'total_bytes' => 0,
             'speed_bps' => 0,
             'start_ts' => 0,
             'updated_ts' => 0,
         ];
 
-        if ($running && file_exists($statFile)) {
+        if (is_readable($statFile)) {
             $raw = @file_get_contents($statFile);
             $decoded = json_decode((string)$raw, true);
-            if (is_array($decoded)) {
-                $stats = array_merge($stats, $decoded);
-                if (time() - (int)$stats['updated_ts'] > 15) {
-                    $stats['status'] = 'stalled';
+            if (is_array($decoded) && !empty($decoded['updated_ts'])) {
+                $age = time() - (int)$decoded['updated_ts'];
+                if ($age <= 30) {
+                    $running = true;
+                    $stats = array_merge($stats, $decoded);
+                    if ($age > 15) {
+                        $stats['status'] = 'stalled';
+                    }
                 }
             }
         }
