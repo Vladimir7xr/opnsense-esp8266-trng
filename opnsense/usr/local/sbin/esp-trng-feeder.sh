@@ -3,10 +3,14 @@
 DEV="/dev/trng_esp"
 BAUD="115200"
 PIDFILE="/var/run/esp-trng-feeder.pid"
+
+RUNDIR=$(mktemp -d /tmp/esp_trng.XXXXXX) || exit 1
+chmod 700 "$RUNDIR"
+
 STATFILE="/tmp/esp_trng_stats.json"
-TMPSTAT="/tmp/esp_trng_stats.json.tmp"
-DDPIPE="/tmp/esp_trng_dd.pipe"
-DDBYTES="/tmp/esp_trng_bytes"
+TMPSTAT="${RUNDIR}/stats.json.tmp"
+DDPIPE="${RUNDIR}/dd.pipe"
+DDBYTES="${RUNDIR}/bytes"
 
 echo $$ > "$PIDFILE"
 DD_PID=""
@@ -15,6 +19,7 @@ READER_PID=""
 write_stat() {
     printf '{"status": "%s", "total_bytes": %s, "speed_bps": %s, "start_ts": %s, "updated_ts": %s}\n' \
         "$1" "$2" "$3" "$4" "$(date +%s)" > "$TMPSTAT"
+    chmod 644 "$TMPSTAT"
     mv -f "$TMPSTAT" "$STATFILE"
 }
 
@@ -33,9 +38,14 @@ cleanup() {
     [ -n "$DD_PID" ] && kill "$DD_PID" 2>/dev/null
     [ -n "$READER_PID" ] && kill "$READER_PID" 2>/dev/null
     exec 3<&- 2>/dev/null
+
+    case "$RUNDIR" in
+        /tmp/esp_trng.*) rm -rf "$RUNDIR" ;;
+    esac
+
     # Remove shared files only if no newer instance has taken over PIDFILE
     if [ "$(cat "$PIDFILE" 2>/dev/null)" = "$$" ]; then
-        rm -f "$PIDFILE" "$STATFILE" "$TMPSTAT" "$DDPIPE" "$DDBYTES"
+        rm -f "$PIDFILE" "$STATFILE"
     fi
     exit 0
 }
