@@ -1,7 +1,7 @@
 ![Security & Quality Audit](https://github.com/Vladimir7xr/opnsense-esp8266-trng/actions/workflows/codeql.yml/badge.svg)
-# ESP8266 Hardware Entropy Source (TRNG-Style) for OPNsense
+# ESP8266 Hardware Entropy Source with Cryptographic Conditioning for OPNsense
 
-> ⚠️ **Honest disclaimer:** This is a physically-derived entropy source with a carefully designed HMAC-SHA256 extractor - **not** a certified True Random Number Generator. Adding entropy to FreeBSD's **Fortuna** CSPRNG does **not** make it cryptographically stronger: on any modern OPNsense install, Fortuna is already securely seeded from OS-level sources. Use this project because it is instructive, fun, and produces verifiably high-quality bits - not because your firewall's security depends on it.
+> ⚠️ **Honest disclaimer:** This is a physically-derived entropy source with a HMAC-SHA256 extractor - **not** a certified True Random Number Generator. Adding entropy to FreeBSD's **Fortuna** CSPRNG does **not** make it cryptographically stronger: on any modern OPNsense install, Fortuna is already securely seeded from OS-level sources. Use this project because it is instructive, fun, and produces verifiably high-quality bits - not because your firewall's security depends on it.
 
 A standalone, zero-component **hardware entropy source** based on an ESP8266 microcontroller and a Silicon Labs CP2102 USB-to-UART bridge. The raw source is internal silicon voltage-regulator thermal noise (`ADC_MODE(ADC_VCC)`) mixed with CPU-cycle jitter; the raw stream is conditioned by an HMAC-SHA256 extractor against a hidden 256-bit state (32:1 compression) and then fed through a domain-separated HMAC-SHA256 PRF for forward secrecy. The conditioned output is streamed into FreeBSD **Fortuna** (`/dev/random`) on **OPNsense**.
 
