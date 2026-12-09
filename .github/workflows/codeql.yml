@@ -43,7 +43,7 @@ jobs:
 
     - if: matrix.language == 'c-cpp'
       name: Cache arduino-cli and ESP8266 core
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: |
           ~/.local/bin
@@ -148,7 +148,7 @@ jobs:
       uses: actions/checkout@v6
 
     - name: Cache arduino-cli and ESP8266 core
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: |
           ~/.local/bin
