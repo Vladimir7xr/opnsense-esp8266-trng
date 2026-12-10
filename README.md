@@ -11,6 +11,24 @@ Includes full service integration (`configd`, `devd`, `rc.syshook.d`), an automa
 
 ---
 
+## Table of Contents
+
+- [Key Features](#key-features)
+- [Hardware Wiring](#hardware-wiring)
+- [Verified Entropy Benchmarks](#verified-entropy-benchmarks)
+  - [1. Pre-Conditioning Raw Entropy (NIST SP 800-90B, 200,000 bytes)](#1-pre-conditioning-raw-entropy-nist-sp-800-90b-200000-bytes)
+  - [2. FIPS 140-2 Statistical Suite (260,000 bits / 13 consecutive 20,000-bit blocks)](#2-fips-140-2-statistical-suite-260000-bits--13-consecutive-20000-bit-blocks)
+  - [3. ENT Pseudorandom Sequence Test (32,500 bytes over 872.51 sec)](#3-ent-pseudorandom-sequence-test-32500-bytes-over-87251-sec)
+- [Pre-Deployment Hardware Verification (Recommended)](#pre-deployment-hardware-verification-recommended)
+- [Installation](#installation)
+  - [Step 1: Flash the ESP8266](#step-1-flash-the-esp8266)
+  - [Step 2: Install on OPNsense](#step-2-install-on-opnsense)
+- [CLI Monitoring & Diagnostics](#cli-monitoring--diagnostics)
+- [Limitations & Threat Model](#limitations--threat-model)
+- [License](#license)
+
+---
+
 ## Key Features
 
 * **Zero External Components:** Four semi-independent physical sources XOR-mixed per bit: (1) internal silicon power supply thermal noise (`ADC_MODE(ADC_VCC)` / `ESP.getVcc()`), (2) CPU cycle jitter (`ESP.getCycleCount()`), (3) the third bit of the CPU cycle counter (`c2 >> 2`, captures long-term crystal/thermal drift), and (4) the undocumented `WDEV` free-running timer (`0x3FF20C00`, captures APB/CPU clock-domain-crossing phase jitter). Non-periodic delays (`10 + ((vcc ^ c1) & 0x1F)` µs) break 50/60 Hz mains harmonics. Pin `A0` (`TOUT`) is left floating. Because XOR is a mixing operator, the output remains unpredictable as long as **at least one** of the four sources carries non-deterministic bits — if `WDEV` happens to be constant on a given board (see below), the other three keep working.
