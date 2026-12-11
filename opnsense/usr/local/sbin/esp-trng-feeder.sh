@@ -35,6 +35,7 @@ stop_pipeline() {
 }
 
 cleanup() {
+    trap - INT TERM EXIT
     [ -n "$DD_PID" ] && kill "$DD_PID" 2>/dev/null
     [ -n "$READER_PID" ] && kill "$READER_PID" 2>/dev/null
     exec 3<&- 2>/dev/null
@@ -50,6 +51,9 @@ cleanup() {
     exit 0
 }
 trap cleanup INT TERM EXIT
+
+# Initial state before device detection
+write_stat "disconnected" 0 0 "$(date +%s)"
 
 while true; do
     if [ -c "$DEV" ]; then
@@ -88,6 +92,7 @@ while true; do
         while kill -0 "$DD_PID" 2>/dev/null; do
             sleep 5
             if [ ! -c "$DEV" ]; then
+                write_stat "disconnected" "$LAST_BYTES" 0 "$START_TS"
                 break
             fi
 
@@ -124,6 +129,8 @@ while true; do
         done
 
         stop_pipeline
+    else
+        write_stat "disconnected" 0 0 "$(date +%s)"
     fi
     sleep 2
 done
