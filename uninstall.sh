@@ -25,7 +25,7 @@ rm -rf /usr/local/opnsense/mvc/app/models/OPNsense/EspTrng
 rm -f /usr/local/opnsense/www/js/widgets/Metadata/EspTrng.xml
 rm -f /usr/local/opnsense/www/js/widgets/EspTrng.js
 rm -f /dev/trng_esp
-rm -f /tmp/esp_trng_stats.json /tmp/esp_trng_stats.json.tmp /tmp/esp_trng_dd.pipe /tmp/esp_trng_bytes
+rm -rf /tmp/esp_trng.*
 
 echo "[3/3] Reloading OPNsense services..."
 service devd restart
