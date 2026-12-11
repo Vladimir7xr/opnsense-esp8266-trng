@@ -48,6 +48,9 @@ export default class EspTrng extends BaseTableWidget {
         } else if (data.status === 'stalled') {
             badgeClass = 'label-warning';
             statusLabel = this.translations.stalled;
+        } else if (data.status === 'disconnected') {
+            badgeClass = 'label-warning';
+            statusLabel = this.translations.disconnected;
         }
 
         const bps = data.speed_bps || 0;
