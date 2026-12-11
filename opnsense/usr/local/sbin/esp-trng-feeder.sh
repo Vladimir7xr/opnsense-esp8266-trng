@@ -115,7 +115,7 @@ while true; do
                 STALL_COUNT=0
             else
                 STALL_COUNT=$((STALL_COUNT + 1))
-                if [ "$STALL_COUNT" -ge 3 ]; then
+                if [ "$STALL_COUNT" -ge 10 ]; then
                     write_stat "stalled" "$CUR_BYTES" 0 "$START_TS"
                     logger -t esp-trng "Watchdog: UART stream stalled at ${CUR_BYTES}B, resetting port"
                     break
