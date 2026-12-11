@@ -9,38 +9,47 @@ class ServiceController extends ApiControllerBase
     public function statsAction()
     {
         $statFile = '/tmp/esp_trng_stats.json';
-        $running = false;
+        $devPath = '/dev/trng_esp';
 
-        $stats = [
+        $devicePresent = file_exists($devPath);
+
+        $data = [
             'status' => 'stopped',
+            'device_present' => $devicePresent,
             'total_bytes' => 0,
-            'speed_bps' => 0,
-            'start_ts' => 0,
-            'updated_ts' => 0,
+            'speed_bps' => 0.0,
+            'uptime_sec' => 0,
+            'updated_ts' => 0
         ];
 
-        if (is_readable($statFile)) {
+        if (file_exists($statFile)) {
             $raw = @file_get_contents($statFile);
-            $decoded = json_decode((string)$raw, true);
-            if (is_array($decoded) && !empty($decoded['updated_ts'])) {
-                $age = time() - (int)$decoded['updated_ts'];
-                if ($age <= 30) {
-                    $running = true;
-                    $stats = array_merge($stats, $decoded);
-                    if ($age > 15) {
-                        $stats['status'] = 'stalled';
+            if ($raw !== false) {
+                $parsed = json_decode($raw, true);
+                if (is_array($parsed)) {
+                    $updatedTs = (int)($parsed['updated_ts'] ?? 0);
+                    $isFresh = ($updatedTs > 0 && (time() - $updatedTs) < 65);
+
+                    if ($isFresh) {
+                        $status = $parsed['status'] ?? 'running';
+                        if (!$devicePresent && $status !== 'disconnected') {
+                            $status = 'disconnected';
+                        }
+
+                        $data['status'] = $status;
+                        $data['total_bytes'] = (int)($parsed['total_bytes'] ?? 0);
+                        $data['speed_bps'] = (float)($parsed['speed_bps'] ?? 0.0);
+                        $data['updated_ts'] = $updatedTs;
+
+                        $startTs = (int)($parsed['start_ts'] ?? 0);
+                        if ($startTs > 0 && $status !== 'disconnected') {
+                            $data['uptime_sec'] = max(0, time() - $startTs);
+                        }
                     }
                 }
             }
         }
 
-        $stats['device_present'] = file_exists('/dev/trng_esp');
-        $stats['uptime_sec'] = ($running && $stats['start_ts'] > 0) ? max(0, time() - (int)$stats['start_ts']) : 0;
-
-        if ($running && $stats['uptime_sec'] > 0 && $stats['total_bytes'] > 0) {
-            $stats['speed_bps'] = round($stats['total_bytes'] / $stats['uptime_sec'], 2);
-        }
-
-        return $stats;
+        return $data;
     }
 }
