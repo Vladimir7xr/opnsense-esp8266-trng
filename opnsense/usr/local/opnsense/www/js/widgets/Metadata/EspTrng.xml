@@ -2,17 +2,18 @@
     <esptrng>
         <filename>EspTrng.js</filename>
         <endpoints>
-            <endpoint>/api/esptrng/service/*</endpoint>
+            <endpoint>/api/esptrng/service/stats</endpoint>
         </endpoints>
         <translations>
             <title>ESP8266 Hardware TRNG</title>
             <status>Status</status>
-            <injected>Entropy Injected</injected>
-            <throughput>Throughput</throughput>
-            <uptime>Session Uptime</uptime>
             <device>Device</device>
-            <running>Active</running>
+            <injected>Injected Entropy</injected>
+            <throughput>Throughput</throughput>
+            <uptime>Uptime</uptime>
+            <running>Running</running>
             <stalled>Stalled</stalled>
+            <disconnected>Disconnected</disconnected>
             <stopped>Stopped</stopped>
         </translations>
     </esptrng>
