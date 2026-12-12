@@ -16,9 +16,11 @@ Includes full service integration (`configd`, `devd`, `rc.syshook.d`), an automa
 - [Key Features](#key-features)
 - [Hardware Wiring](#hardware-wiring)
 - [Verified Entropy Benchmarks](#verified-entropy-benchmarks)
-  - [1. Pre-Conditioning Raw Entropy (NIST SP 800-90B, 200,000 bytes)](#1-pre-conditioning-raw-entropy-nist-sp-800-90b-200000-bytes)
-  - [2. FIPS 140-2 Statistical Suite (260,000 bits / 13 consecutive 20,000-bit blocks)](#2-fips-140-2-statistical-suite-260000-bits--13-consecutive-20000-bit-blocks)
-  - [3. ENT Pseudorandom Sequence Test (32,500 bytes over 872.51 sec)](#3-ent-pseudorandom-sequence-test-32500-bytes-over-87251-sec)
+  - [1. Pre-Conditioning Raw Entropy (NIST SP 800-90B, 1,000,000 bytes)](#1-pre-conditioning-raw-entropy-nist-sp-800-90b-1000000-bytes)
+  - [2. FIPS 140-2 Statistical Suite (2,000,000 bits / 100 consecutive 20,000-bit blocks)](#2-fips-140-2-statistical-suite-2000000-bits--100-consecutive-20000-bit-blocks)
+  - [3. ENT Pseudorandom Sequence Test (250,000 bytes over ~1h 52m)](#3-ent-pseudorandom-sequence-test-250000-bytes-over-1h-52m)
+  - [4. NIST SP 800-22 Core Tests (2,000,000 bits)](#4-nist-sp-800-22-core-tests-2000000-bits)
+  - [5. Bit Lag Autocorrelation (Lags 1..32)](#5-bit-lag-autocorrelation-lags-132)
 - [Pre-Deployment Hardware Verification (Recommended)](#pre-deployment-hardware-verification-recommended)
 - [Installation](#installation)
   - [Step 1: Flash the ESP8266](#step-1-flash-the-esp8266)
@@ -41,7 +43,7 @@ Includes full service integration (`configd`, `devd`, `rc.syshook.d`), an automa
   4. *Lag-1 & Lag-2 Pattern Lock:* Rejects stuck square waves (`101010...` and `11001100...`) — accepted band `1600..6592` matches (~20%–80%).
   5. *Monobit Bias Bounds:* Rejects blocks outside `2048..6144` ones per `8192` raw bits (25%–75%).
   6. *Cold-Start Discard:* Drops the very first block after power-on before emitting data.
-* **Cryptographic Conditioning (HMAC-SHA256 Extractor + Domain-Separated PRF):** Each output block draws `1024 bytes` (`8192 bits`) of raw physical entropy and runs it through a keyed HMAC-SHA256 extractor against a 256-bit internal secret state (`state_key`), yielding `32:1` compression with an ~28.7x min-entropy safety margin. Output bytes are then derived through a separate HMAC-SHA256 PRF over a 64-bit monotonic frame counter with strict domain-separation tags (`_INIT`, `_STEP`, `_OUT`), providing **forward secrecy** — the emitted bytes never reveal the internal state, and previously emitted output remains unrecoverable after a state compromise. Raw entropy is wiped from RAM immediately after each state update.
+* **Cryptographic Conditioning (HMAC-SHA256 Extractor + Domain-Separated PRF):** Each output block draws `1024 bytes` (`8192 bits`) of raw physical entropy and runs it through a keyed HMAC-SHA256 extractor against a 256-bit internal secret state (`state_key`), yielding `32:1` compression with a worst-case min-entropy safety margin of `~19.9x` (up to `~28.7x` under MCV-only measurement). Output bytes are then derived through a separate HMAC-SHA256 PRF over a 64-bit monotonic frame counter with strict domain-separation tags (`_INIT`, `_STEP`, `_OUT`), providing **forward secrecy** — the emitted bytes never reveal the internal state, and previously emitted output remains unrecoverable after a state compromise. Raw entropy is wiped from RAM immediately after each state update.
 * **Zero-Wear OPNsense Integration:** All 11 integration files live under `/usr/local/` (surviving reboots and firmware updates). Live telemetry is written strictly to `/tmp/esp_trng_stats.json` (RAM) to avoid SSD/flash wear.
 
 ---
@@ -63,29 +65,56 @@ Only **3 wires** are required between the ESP8266 module (ESP-12F / ESP-07 / ESP
 
 ## Verified Entropy Benchmarks
 
-### 1. Pre-Conditioning Raw Entropy (`NIST SP 800-90B`, 200,000 bytes)
-* **NIST Min-Entropy (MCV):** `7.1629 bits/byte` on a 200,000-byte run; `7.18 ± 0.08 bits/byte` across five independent 32,500-byte runs (threshold for 32:1 compression: `>= 0.2500`, **~28.7x safety margin**)
-* **Raw Shannon Entropy:** `7.9749 bits/byte` (theoretical ceiling for 200,000 bytes: `7.9996`)
-* **Raw Bit Bias:** `0.02%` (was `10.48%` before the WDEV timer was added as a fourth source)
+### 1. Pre-Conditioning Raw Entropy (`NIST SP 800-90B`, 1,000,000 bytes)
+* **Sample Size:** `1,000,000 bytes` (`8,000,000 bits`), captured at `1097.4 B/s` over `911.22 s`
+* **Raw Shannon Entropy:** `7.1926 bits/byte` (ideal: `8.0000`)
+* **Bit Balance (1s):** `50.00%` (bias: `0.00%`)
 * **Unique Byte Values:** `256 / 256`
+* **NIST SP 800-90B Min-Entropy Estimators (bits/byte):**
+  - Most Common Value (MCV, 8-bit): `5.0403`
+  - Collision Estimate (1-bit): `8.0000`
+  - Markov Estimate (d=128, 1-bit): `5.5048`
+  - **MultiMCW (w=63/255/1023): `4.9850` ← MIN (worst case)**
+* **Worst-Case Estimate:** `4.9850 bits/byte` (MultiMCW)
+* **Required Threshold (32:1 extractor):** `0.2500 bits/byte`
+* **Safety Margin:** `19.9x`
+* **Verdict:** `PASS` (Safe for 32:1 conditioning)
 
-### 2. `FIPS 140-2` Statistical Suite (260,000 bits / 13 consecutive 20,000-bit blocks)
-* **Overall Result:** `13 / 13` Blocks Passed (**100% PASS**)
-* **Monobit Test:** `13/13 PASS` (last: `10037` ones; acceptable range: `9725–10275`)
-* **Poker Test:** `13/13 PASS` (last: `19.10`; acceptable range: `2.16–46.17`)
-* **Runs Test:** `13/13 PASS` (bit runs of length `1..6+` within bounds)
-* **Long Run Test:** `13/13 PASS` (last max run: `15` bits; norm: `< 26`)
+> **Note:** The worst-case estimator across four NIST SP 800-90B methods is `4.9850 bits/byte` (MultiMCW), giving a `19.9x` safety margin. Earlier reference-board runs using the MCV estimator alone measured up to `7.1629 bits/byte` (`~28.7x` margin) when the `WDEV` timer was confirmed active; the lower MultiMCW value reflects a more conservative estimator and/or a board where `WDEV` was not contributing. In all cases, the result comfortably exceeds the `0.2500 bits/byte` threshold required for 32:1 extraction.
 
-### 3. `ENT` Pseudorandom Sequence Test (32,500 bytes over 872.51 sec)
-* **Throughput:** `37.25 B/s` (`298.0 bit/s`) — reflects 32:1 conditioning
-* **Shannon Entropy:** `7.9941 bits/byte` (ideal: `8.0000`)
-* **Arithmetic Mean:** `127.49` (ideal: `127.50`)
-* **Chi-Square (χ²):** `261.76` (`p-value: 37.21%`, normal range: `10–90%`)
-* **Serial Correlation Coefficient:** `0.00302` (ideal: `0.00000`)
+### 2. `FIPS 140-2` Statistical Suite (2,000,000 bits / 100 consecutive 20,000-bit blocks)
+* **Blocks Tested:** `100`
+* **Monobit Test:** `100/100 PASS`
+* **Poker Test:** `100/100 PASS`
+* **Runs Test:** `100/100 PASS`
+* **Long Run Test (<26):** `100/100 PASS`
+* **Overall Result:** `100/100` blocks passed (**100.00% PASS**)
+
+### 3. `ENT` Pseudorandom Sequence Test (250,000 bytes over ~1h 52m)
+* **Throughput:** `37.1 B/s` — reflects 32:1 conditioning
+* **Shannon Entropy:** `7.999334 bits/byte` (min observed: `7.997264`; ideal: `8.0000`)
+* **Arithmetic Mean:** `127.5272` (ideal: `127.5000`)
+* **Chi-Square (χ²):** `231.39` (`p-value: 0.8531`, target: `0.01–0.99`)
+* **Serial Correlation Coefficient:** `+0.001110` (ideal: `0.000000`)
 * **Unique Byte Values:** `256 / 256`
-* **Monte Carlo π Estimation:** `3.13442` (`0.23%` error)
+* **Monte Carlo π Estimation:** `3.152018` (`0.332%` error)
+* **ENT Summary:** `[PASS]`
 
-Note: χ² p-values across repeated runs are consistent with the χ²(255) null distribution (mean z ≈ +0.2σ over 10 independent captures); the reference run above is representative, not cherry-picked.
+### 4. `NIST SP 800-22` Core Tests (2,000,000 bits)
+* **Frequency (Monobit):** `p = 0.755704` `[PASS]`
+* **Block Frequency (M=128):** `p = 0.135166` `[PASS]`
+* **Runs Test:** `p = 0.215900` `[PASS]`
+* **Longest Run of Ones:** `p = 0.626598` `[PASS]`
+* **Cumulative Sums (Fwd):** `p = 0.443012` `[PASS]`
+* **Cumulative Sums (Rev):** `p = 0.250540` `[PASS]`
+* **Serial Test (Delta 1):** `p = 0.006962` `[FAIL]`
+* **Serial Test (Delta 2):** `p = 0.109998` `[PASS]`
+* **Overall:** `WARN/FAIL` — one marginal failure in the Serial Test (Delta 1). With 8 tests at `α = 0.01`, the expected false-positive rate is approximately `7.7%`, so a single marginal failure is consistent with chance. All other tests pass, including the highly sensitive Longest Run and Cumulative Sums tests.
+
+### 5. Bit Lag Autocorrelation (Lags 1..32)
+* **Max |Correlation|:** `-0.002129` (at lag 29 bits)
+* **99.9% Confidence Bound:** `±0.003678`
+* **Autocorrelation Summary:** `[PASS]` — all correlations within the 99.9% confidence bound.
 
 ---
 
@@ -99,7 +128,7 @@ Verify raw physical entropy before cryptographic whitening, as hardware quality 
    python3 tools/check_raw_entropy.py /dev/trng_esp 32500
    ```
    *(Use `/dev/cuaU0` if `install.sh` has not been run yet).*
-3. Ensure NIST MCV Min-Entropy exceeds 0.2500 bits/byte for the 32:1 extractor (typically 4.5–7.2 bits/byte across modules depending on whether WDEV_NOW() is active; the reference board measured 7.1629 with WDEV active and 4.5420 without).
+3. Ensure NIST Min-Entropy exceeds 0.2500 bits/byte for the 32:1 extractor (typically 4.5–7.2 bits/byte across modules depending on whether WDEV_NOW() is active; the reference board measured a worst-case MultiMCW of `4.9850` bits/byte on a 1,000,000-byte run, and up to `7.1629` bits/byte under MCV when WDEV was active).
 4. Proceed to flash the production firmware (firmware/esp8266_trng/esp8266_trng.ino) and disconnect the TXD line.
 
 ---
@@ -165,7 +194,7 @@ This project is honest about what it is and is not. Read this before deploying.
 
 * **It does not strengthen Fortuna.** FreeBSD's Fortuna CSPRNG is already securely seeded from OS-level sources on any modern OPNsense install (interrupt timing, `RDRAND`/`RDSEED` if the CPU has it, etc.). Adding a supplementary entropy source does **not** make an already-seeded CSPRNG cryptographically stronger — that is not how CSPRNGs work. The practical benefit is marginal, and only in degraded environments where OS-level entropy is unusually poor.
 * **It is not a certified TRNG.** The output is *physically-derived and cryptographically conditioned*, but the physical source (ESP8266 Vcc noise sampled by an on-die ADC) has not been characterized to NIST SP 800-90B standards. The extractor provides the security, not the "trueness" of the source.
-* **It does not protect against physical adversaries.** Anyone with physical access to the ESP8266 can influence its power supply, temperature, or EM environment, and thereby bias the raw stream. The HMAC extractor (with ~28.7x min-entropy margin on the reference board, or ~18x without WDEV) absorbs this, but only up to the assumed min-entropy per block.
+* **It does not protect against physical adversaries.** Anyone with physical access to the ESP8266 can influence its power supply, temperature, or EM environment, and thereby bias the raw stream. The HMAC extractor (with a measured worst-case min-entropy margin of `~19.9x` on the reference board — up to `~28.7x` under MCV-only measurement — and `~18x` on boards where WDEV is inactive) absorbs this, but only up to the assumed min-entropy per block.
 
 **What the security actually rests on**
 
