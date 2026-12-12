@@ -633,10 +633,27 @@ def main():
         print(f"  99.9% Confidence Bound  : +/-{ac['threshold']:.6f}")
         print(f"  Autocorrelation Summary : [{ac_status}]")
 
-        # OVERALL VERDICT
+        # OVERALL VERDICT (advisory: distinguish single marginal flag from systemic failure)
         print("\n" + "=" * 74)
-        overall = (ent_status == "PASS") and (fips_status == "PASS") and (nist_status == "PASS") and (ac_status == "PASS")
-        verdict = "PASS -- Conditioned stream matches cryptographic IID white noise" if overall else "WARN/FAIL -- Statistical anomalies detected"
+        flags = []
+        if not (0.001 <= ent["chi2_p"] <= 0.999):
+            flags.append(f"ENT chi2 (p={ent['chi2_p']:.4f})")
+        if abs(ent["scc"]) >= 0.01:
+            flags.append(f"ENT SCC ({ent['scc']:+.4f})")
+        nist_fails = [(n, p) for n, p in nist["results"].items() if p < 0.01]
+        flags.extend(f"NIST {n} (p={p:.6f})" for n, p in nist_fails)
+        if fips_rate < 99.0:
+            flags.append(f"FIPS {fips['passed']}/{tot}")
+        if not ac["pass"]:
+            flags.append(f"Autocorr ({ac['max_corr']:+.6f})")
+
+        if not flags:
+            verdict = "PASS -- Conditioned stream matches cryptographic IID white noise"
+        elif len(flags) == 1:
+            verdict = f"PASS (advisory) -- 1 marginal flag: {flags[0]}"
+            verdict += "\n    (expected ~1 in 10 runs even for a perfect RNG; re-run to confirm)"
+        else:
+            verdict = f"FAIL -- {len(flags)} anomalies: {', '.join(flags)}"
         print(f"  OVERALL VERDICT: {verdict}")
         print("=" * 74)
 
